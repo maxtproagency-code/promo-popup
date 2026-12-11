@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v1.2 | кнопка → зірка → гірлянда + сніг → замети → сніговик */
+/*! Harvest · Різдвяний настрій v1.3 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -14,6 +14,7 @@
     drift: true,               // замети, що наростають унизу екрана
     pointerWind: true,         // курсор/палець розганяє сніжинки
     snowman: true,
+    tree: true,                // ялинка в протилежному від кнопки куті
     btnBg: '#1e3b2f',
     btnBorder: 'rgba(255,214,102,.55)',
     position: 'left'           // 'left' | 'right'
@@ -24,9 +25,9 @@
 
   var KEY = 'hvx_xmas_on';
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var side = CFG.position === 'right' ? 'right' : 'left';
+  var side = CFG.position === 'right' ? 'right' : 'left', other = side === 'left' ? 'right' : 'left';
   var DENS = { light: 0.6, normal: 1, heavy: 1.7 }[CFG.density] || 1;
-  var on = false, snow = null, garland = null, timers = [], btn, lastClick = 0;
+  var on = false, snow = null, garland = null, tree = null, timers = [], btn, lastClick = 0;
 
   /* ---------- Криві руху ---------- */
   var E_OUT = 'cubic-bezier(.16,1,.3,1)';
@@ -97,11 +98,60 @@
     '@keyframes hvxGlow{from{opacity:.2}to{opacity:.85}}' +
 
     /* Сніговик */
-    '#hvx-snowman{position:fixed;' + side + ':70px;bottom:0;width:76px;height:105px;pointer-events:none;z-index:2147482995;' +
-      'transform:translateY(112%);transition:transform .4s ' + E_IN + '}' +
-    '#hvx-snowman.hvx-show{transform:translateY(12%);transition:transform .75s ' + E_POP + '}' +
+    '#hvx-snowman{position:fixed;' + side + ':66px;bottom:0;width:88px;height:116px;pointer-events:none;z-index:2147482995;' +
+      'transform:translateY(112%);transition:transform .45s ' + E_IN + '}' +
+    '#hvx-snowman.hvx-show{transform:translateY(9%);transition:transform .75s ' + E_POP + '}' +
+    '#hvx-snowman svg{width:100%;height:100%;overflow:visible}' +
+    '.hvx-sm-body{transform-box:view-box;transform-origin:50px 130px;animation:hvxSmLand .6s ' + E_OUT + ' .6s both}' +
+    '@keyframes hvxSmLand{0%{transform:none}25%{transform:scale(1.05,.93)}65%{transform:scale(.98,1.02)}100%{transform:none}}' +
+    '.hvx-sm-arm{transform-box:view-box;transform-origin:67px 70px;animation:hvxSmWave 5.6s .95s both}' +
+    '@keyframes hvxSmWave{' +
+      '0%{transform:rotate(46deg);animation-timing-function:' + E_OUT + '}' +
+      '13%{transform:rotate(-16deg);animation-timing-function:' + E_IO + '}' +
+      '25%{transform:rotate(12deg);animation-timing-function:' + E_IO + '}' +
+      '37%{transform:rotate(-16deg);animation-timing-function:' + E_IO + '}' +
+      '49%{transform:rotate(12deg);animation-timing-function:' + E_IO + '}' +
+      '61%{transform:rotate(-16deg);animation-timing-function:' + E_IO + '}' +
+      '73%{transform:rotate(6deg);animation-timing-function:' + E_IO + '}' +
+      '100%{transform:rotate(46deg)}}' +
+    '.hvx-sm-head{transform-box:view-box;transform-origin:50px 55px;animation:hvxSmTilt 5.6s 1.08s both}' +
+    '@keyframes hvxSmTilt{' +
+      '0%,100%{transform:none;animation-timing-function:' + E_IO + '}' +
+      '13%,37%,61%{transform:rotate(4deg);animation-timing-function:' + E_IO + '}' +
+      '25%,49%{transform:rotate(-1.5deg);animation-timing-function:' + E_IO + '}' +
+      '73%{transform:rotate(1deg);animation-timing-function:' + E_IO + '}}' +
+    '.hvx-sm-pom{transform-box:view-box;transform-origin:50px 15px;animation:hvxSmPom 5.6s 1.2s both}' +
+    '@keyframes hvxSmPom{0%,100%{transform:none}13%,37%,61%{transform:rotate(9deg)}25%,49%{transform:rotate(-5deg)}}' +
+    '.hvx-sm-larm{transform-box:view-box;transform-origin:33px 70px;animation:hvxSmL 3.2s ' + E_IO + ' infinite alternate}' +
+    '@keyframes hvxSmL{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}' +
+    '.hvx-sm-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:hvxBlink 4.3s 2.2s infinite}' +
+    '@keyframes hvxBlink{0%,91%,100%{transform:none}94.5%{transform:scaleY(.1)}}' +
+    '.hvx-sm-tail{transform-box:fill-box;transform-origin:50% 0;animation:hvxTail 2.3s ' + E_IO + ' infinite alternate}' +
+    '@keyframes hvxTail{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}' +
 
-    '@media (prefers-reduced-motion: reduce){#hvx-star,#hvx-star *,#hvx-btn,#hvx-btn *,.hvx-bulb,.hvx-bulb *{animation-duration:.01s!important;animation-iteration-count:1!important}}';
+    /* Ялинка */
+    '#hvx-tree{position:fixed;' + other + ':12px;bottom:0;width:116px;height:155px;pointer-events:none;z-index:2147482994;' +
+      'transform-origin:50% 100%;transition:transform .45s ' + E_IN + ',opacity .45s ' + E_IN + '}' +
+    '#hvx-tree.hvx-out{transform:translateY(30%) scale(.5);opacity:0}' +
+    '#hvx-tree svg{width:100%;height:100%;overflow:visible}' +
+    '@media (max-width:767px){#hvx-tree{width:82px;height:110px}}' +
+    '.hvx-t-pop{transform-box:fill-box;transform-origin:50% 100%;animation:hvxGrow .55s ' + E_POP + ' var(--d) both}' +
+    '@keyframes hvxGrow{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}' +
+    '.hvx-t-orn{transform-box:fill-box;transform-origin:50% 50%;animation:hvxGrow .42s ' + E_POP + ' var(--d) both}' +
+    '.hvx-t-swag{stroke-dasharray:1;stroke-dashoffset:1;animation:hvxDraw .65s ' + E_IO + ' var(--d) forwards}' +
+    '@keyframes hvxDraw{to{stroke-dashoffset:0}}' +
+    '.hvx-t-lights{opacity:0;animation:hvxFade .5s ' + E_OUT + ' 1.45s forwards}' +
+    '@keyframes hvxFade{to{opacity:1}}' +
+    '.hvx-t-light{animation:hvxLight var(--td) ' + E_IO + ' var(--tdl) infinite alternate}' +
+    '@keyframes hvxLight{from{opacity:.3}to{opacity:1}}' +
+    '.hvx-t-star{transform-box:fill-box;transform-origin:50% 50%;animation:hvxTStar .75s ' + E_POP + ' 1.5s both}' +
+    '@keyframes hvxTStar{from{transform:translateY(-22px) scale(.2) rotate(-120deg);opacity:0}to{transform:none;opacity:1}}' +
+    '.hvx-t-glow{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:hvxTGlow 1.8s ' + E_IO + ' 2.1s infinite alternate}' +
+    '@keyframes hvxTGlow{from{transform:scale(.8);opacity:.45}to{transform:scale(1.2);opacity:.95}}' +
+    '.hvx-t-spk{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0);animation:hvxSpk 3.2s ' + E_IO + ' var(--d) infinite}' +
+    '@keyframes hvxSpk{0%{transform:scale(0) rotate(0)}10%{transform:scale(1) rotate(45deg)}22%,100%{transform:scale(0) rotate(90deg)}}' +
+
+    '@media (prefers-reduced-motion: reduce){#hvx-star,#hvx-star *,#hvx-btn,#hvx-btn *,.hvx-bulb,.hvx-bulb *,#hvx-snowman *,#hvx-tree *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}';
 
   function injectCSS() {
     var st = document.createElement('style');
@@ -402,38 +452,132 @@
     later(function () { rm(w); }, reduce ? 600 : 2700);
   }
 
-  /* ---------- Сніговик ---------- */
+  /* ---------- Сніговик (CSS-анімації стартують у момент появи) ---------- */
+  var smTimer = null;
   function showSnowman() {
-    if (!CFG.snowman || document.getElementById('hvx-snowman')) return;
-    var sp = ' calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"';
+    if (!CFG.snowman || !on || document.getElementById('hvx-snowman')) return;
     var s = document.createElement('div'); s.id = 'hvx-snowman';
-    s.innerHTML = '<svg viewBox="0 0 80 110" width="76" height="105" aria-hidden="true"><g>' +
-      (reduce ? '' : '<animateTransform attributeName="transform" type="translate" values="0 0;0 1.2;0 0" dur="3s" repeatCount="indefinite"' + sp + '/>') +
-      '<line x1="18" y1="76" x2="5" y2="65" stroke="#6b4a2b" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<circle cx="5" cy="65" r="3.5" fill="#c8102e"/>' +
-      '<circle cx="40" cy="84" r="24" fill="#fff" stroke="#c9d8e6" stroke-width="2"/>' +
-      '<g><line x1="62" y1="76" x2="76" y2="62" stroke="#6b4a2b" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<circle cx="76" cy="62" r="3.5" fill="#c8102e"/>' +
-      (reduce ? '' : '<animateTransform attributeName="transform" type="rotate" values="0 62 76;-24 62 76;0 62 76" dur="1.6s" begin="0.9s" repeatCount="3" fill="freeze"' + sp + '/>') +
-      '</g><g>' +
-      (reduce ? '' : '<animateTransform attributeName="transform" type="rotate" values="0 40 60;-3 40 60;0 40 60" dur="1.6s" begin="1.05s" repeatCount="3" fill="freeze"' + sp + '/>') +
-      '<circle cx="40" cy="44" r="17" fill="#fff" stroke="#c9d8e6" stroke-width="2"/>' +
-      '<rect x="24" y="24" width="32" height="4" rx="2" fill="#222"/><rect x="30" y="8" width="20" height="17" rx="2" fill="#222"/>' +
-      '<rect x="30" y="19" width="20" height="3" fill="#c8102e"/>' +
-      '<circle cx="34" cy="41" r="2" fill="#222"/><circle cx="46" cy="41" r="2" fill="#222"/>' +
-      '<path d="M35 50 Q40 53 45 50" stroke="#222" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
-      '<polygon points="40,44 54,46.5 40,48" fill="#f07a1a"/>' +
-      '</g>' +
-      '<rect x="25" y="57" width="30" height="6" rx="3" fill="#c8102e"/><rect x="44" y="60" width="6" height="14" rx="2" fill="#c8102e"/>' +
-      '<circle cx="40" cy="80" r="2" fill="#222"/><circle cx="40" cy="90" r="2" fill="#222"/>' +
+    s.innerHTML =
+      '<svg viewBox="0 0 100 132" aria-hidden="true"><defs>' +
+      '<radialGradient id="hvxSnow" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f3f7fc"/><stop offset="1" stop-color="#cbdcee"/></radialGradient>' +
+      '<linearGradient id="hvxHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#b30f2a"/></linearGradient>' +
+      '<linearGradient id="hvxCar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#e5631a"/></linearGradient>' +
+      '</defs>' +
+      '<ellipse cx="50" cy="130" rx="30" ry="3.5" fill="rgba(40,70,110,.14)"/>' +
+      '<g class="hvx-sm-body">' +
+        // ліва рука (ледь погойдується)
+        '<g class="hvx-sm-larm"><path d="M33 70 L15 80 M21 77 L16 72 M17 79 L11 79" stroke="#6b4a2b" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>' +
+        // права рука, що махає (обертається навколо плеча)
+        '<g class="hvx-sm-arm"><path d="M67 70 L87 57 M81 61 L84 53 M87 57 L93 55 M87 57 L90 51" stroke="#6b4a2b" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>' +
+        '<circle cx="50" cy="106" r="24" fill="url(#hvxSnow)" stroke="rgba(140,175,215,.55)"/>' +
+        '<circle cx="50" cy="71" r="19" fill="url(#hvxSnow)" stroke="rgba(140,175,215,.55)"/>' +
+        '<circle cx="50" cy="65" r="2" fill="#2b2b2b"/><circle cx="50" cy="73" r="2" fill="#2b2b2b"/><circle cx="50" cy="81" r="2" fill="#2b2b2b"/>' +
+        '<g class="hvx-sm-head">' +
+          '<circle cx="50" cy="40" r="15" fill="url(#hvxSnow)" stroke="rgba(140,175,215,.55)"/>' +
+          '<ellipse cx="41" cy="46" rx="3.2" ry="2" fill="#ff9aa8" opacity=".55"/><ellipse cx="59" cy="46" rx="3.2" ry="2" fill="#ff9aa8" opacity=".55"/>' +
+          '<g class="hvx-sm-eyes"><ellipse cx="44.5" cy="38.5" rx="1.9" ry="2.3" fill="#262626"/><ellipse cx="55.5" cy="38.5" rx="1.9" ry="2.3" fill="#262626"/>' +
+            '<circle cx="45.2" cy="37.6" r=".7" fill="#fff"/><circle cx="56.2" cy="37.6" r=".7" fill="#fff"/></g>' +
+          '<path d="M50 42 L63 45.2 L50 46.8 Z" fill="url(#hvxCar)"/><path d="M54 43.2 L55 45.6 M58 44.1 L58.6 45.8" stroke="#c9521a" stroke-width=".6"/>' +
+          '<path d="M45 49.5 Q50 53 55 49.5" stroke="#262626" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+          // в'язана шапка з помпоном
+          '<path d="M35.5 33 Q36 16 50 15 Q64 16 64.5 33 Z" fill="url(#hvxHat)"/>' +
+          '<path d="M41 30 Q42 21 46 18 M50 29 L50 17 M59 30 Q58 21 54 18" stroke="rgba(255,255,255,.18)" stroke-width="1.2" fill="none"/>' +
+          '<rect x="34" y="29" width="32" height="7" rx="3.5" fill="#f4f6f9" stroke="rgba(140,175,215,.6)" stroke-width=".6"/>' +
+          '<path d="M38 30v5M42 30v5M46 30v5M50 30v5M54 30v5M58 30v5M62 30v5" stroke="rgba(140,175,215,.45)" stroke-width=".7"/>' +
+          '<g class="hvx-sm-pom"><circle cx="50" cy="12" r="5.2" fill="#fff" stroke="rgba(140,175,215,.6)" stroke-width=".6"/><circle cx="48.5" cy="10.6" r="1.6" fill="#fff"/></g>' +
+        '</g>' +
+        // шарф (кінчик погойдується)
+        '<path d="M35 53 Q50 61 65 53 L65.5 58.5 Q50 66.5 34.5 58.5 Z" fill="#c8102e"/>' +
+        '<path d="M40 56.6 L40.6 61.6 M47 58.2 L47.2 63.4 M54 58.2 L53.8 63.4 M60.5 56.4 L60 61.4" stroke="#fff" stroke-width="1.6" opacity=".9"/>' +
+        '<g class="hvx-sm-tail"><path d="M57 59 L64 59 L65 76 L58 76 Z" fill="#b30f2a"/>' +
+          '<path d="M57.4 64 L64.3 64 M57.7 69 L64.6 69" stroke="#fff" stroke-width="1.6" opacity=".9"/>' +
+          '<path d="M58.5 76 v3 M60.5 76 v3.4 M62.5 76 v3 M64.4 76 v2.6" stroke="#b30f2a" stroke-width="1.1" stroke-linecap="round"/></g>' +
       '</g></svg>';
     document.body.appendChild(s);
     requestAnimationFrame(function () { requestAnimationFrame(function () { s.className = 'hvx-show'; }); });
-    later(hideSnowman, 7000);
+    later(hideSnowman, 8200);
+    later(showSnowman, 45000);          // поки сніг увімкнено — визирає раз на ~45 с
   }
   function hideSnowman() {
     var s = document.getElementById('hvx-snowman'); if (!s) return;
-    s.className = ''; setTimeout(function () { rm(s); }, 450);
+    s.className = ''; setTimeout(function () { rm(s); }, 500);
+  }
+
+  /* ---------- Ялинка ---------- */
+  function Tree() {
+    var el = document.createElement('div'); el.id = 'hvx-tree';
+    function q(p0, p1, p2, t) { var u = 1 - t; return u * u * p0 + 2 * u * t * p1 + t * t * p2; }
+    var swags = [
+      { d: [24, 120, 60, 133, 98, 118], t: 0.7 },
+      { d: [31, 92, 60, 103, 90, 90], t: 0.85 },
+      { d: [40, 63, 60, 72, 80, 62], t: 1.0 }
+    ];
+    var lc = ['#fff4c2', '#ffd24a', '#ff5a5f', '#7cc6ff', '#8af0a8'];
+    var swagSvg = '', lights = '', li = 0;
+    swags.forEach(function (s) {
+      var d = s.d;
+      swagSvg += '<path class="hvx-t-swag" style="--d:' + s.t + 's" pathLength="1" d="M' + d[0] + ' ' + d[1] + ' Q' + d[2] + ' ' + d[3] + ' ' + d[4] + ' ' + d[5] + '" fill="none" stroke="#f3c74a" stroke-width="1.5" stroke-linecap="round"/>';
+      for (var t = 0.12; t < 0.95; t += 0.19) {
+        var x = q(d[0], d[2], d[4], t), y = q(d[1], d[3], d[5], t), c = lc[li % lc.length];
+        lights += '<g class="hvx-t-light" style="--td:' + rnd(0.7, 1.5).toFixed(2) + 's;--tdl:-' + rnd(0, 1.5).toFixed(2) + 's">' +
+          '<circle cx="' + x.toFixed(1) + '" cy="' + (y + 1).toFixed(1) + '" r="3.4" fill="' + c + '" opacity=".35"/>' +
+          '<circle cx="' + x.toFixed(1) + '" cy="' + (y + 1).toFixed(1) + '" r="1.5" fill="' + c + '"/></g>';
+        li++;
+      }
+    });
+    var orn = [[60, 50, '#f2b134'], [46, 70, '#e9edf5'], [70, 70, '#d7263d'], [38, 98, '#2b7de9'], [60, 100, '#d7263d'],
+               [82, 97, '#f2b134'], [41, 112, '#f2b134'], [80, 110, '#d7263d'], [30, 124, '#d7263d'], [52, 128, '#f2b134'],
+               [76, 127, '#2b7de9'], [94, 124, '#e9edf5']];
+    var ornSvg = '';
+    orn.forEach(function (o, i) {
+      ornSvg += '<g class="hvx-t-orn" style="--d:' + (0.95 + i * 0.045).toFixed(3) + 's">' +
+        '<circle cx="' + o[0] + '" cy="' + o[1] + '" r="3.6" fill="' + o[2] + '" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>' +
+        '<circle cx="' + (o[0] - 1.2) + '" cy="' + (o[1] - 1.3) + '" r="1.1" fill="#fff" opacity=".75"/></g>';
+    });
+    function tier(path, edge, blobs, delay) {
+      var b = '';
+      for (var i = 0; i < blobs.length; i++) b += '<circle cx="' + blobs[i][0] + '" cy="' + blobs[i][1] + '" r="' + (blobs[i][2] || 2.4) + '" fill="#fff"/>';
+      return '<g class="hvx-t-pop" style="--d:' + delay + 's"><path d="' + path + '" fill="url(#hvxTG)"/>' +
+        '<path d="' + path + '" fill="url(#hvxTH)"/>' +
+        '<path d="' + edge + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' + b + '</g>';
+    }
+    function sparkle(x, y, d) {
+      return '<g transform="translate(' + x + ' ' + y + ')"><path class="hvx-t-spk" style="--d:' + d + 's" d="M0 -4.5 L1 -1 L4.5 0 L1 1 L0 4.5 L-1 1 L-4.5 0 L-1 -1Z" fill="#fff8d6"/></g>';
+    }
+    // зірка на верхівці
+    var sp = '', R = 8, r = 3.4;
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; sp += (60 + Math.cos(a) * rr).toFixed(2) + ',' + (17 + Math.sin(a) * rr).toFixed(2) + ' '; }
+
+    el.innerHTML = '<svg viewBox="0 0 120 160" aria-hidden="true"><defs>' +
+      '<linearGradient id="hvxTG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fae6e"/><stop offset=".55" stop-color="#22804f"/><stop offset="1" stop-color="#155a38"/></linearGradient>' +
+      '<linearGradient id="hvxTH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0)"/><stop offset="1" stop-color="rgba(0,40,20,.25)"/></linearGradient>' +
+      '<linearGradient id="hvxTM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8e6f5"/></linearGradient>' +
+      '<linearGradient id="hvxTS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7cf"/><stop offset=".5" stop-color="#ffd54a"/><stop offset="1" stop-color="#eea200"/></linearGradient>' +
+      '<radialGradient id="hvxTGl"><stop offset="0" stop-color="rgba(255,214,90,.9)"/><stop offset="1" stop-color="rgba(255,214,90,0)"/></radialGradient>' +
+      '</defs>' +
+      '<ellipse cx="60" cy="156" rx="52" ry="4" fill="rgba(40,70,110,.12)"/>' +
+      '<path class="hvx-t-pop" style="--d:0s" d="M2 160 Q16 141 60 143 Q104 141 118 160 Z" fill="url(#hvxTM)" stroke="rgba(150,185,225,.7)" stroke-width="1"/>' +
+      '<rect class="hvx-t-pop" style="--d:.06s" x="54" y="128" width="12" height="19" rx="2" fill="#7a5230"/>' +
+      tier('M60 74 Q76 104 108 132 Q60 142 12 132 Q44 104 60 74Z', 'M13 132 Q60 142 107 132', [[22, 135], [40, 138.5, 2.8], [66, 139.5], [88, 137, 2.8], [101, 134]], 0.12) +
+      tier('M60 46 Q74 74 98 102 Q60 111 22 102 Q46 74 60 46Z', 'M23 102 Q60 111 97 102', [[33, 105], [52, 108, 2.6], [72, 108], [88, 105.5]], 0.22) +
+      tier('M60 20 Q70 44 86 72 Q60 80 34 72 Q50 44 60 20Z', 'M35 72 Q60 80 85 72', [[44, 75], [62, 77.5, 2.6], [77, 75]], 0.32) +
+      swagSvg + ornSvg +
+      '<g class="hvx-t-lights">' + lights + '</g>' +
+      sparkle(28, 106, 2.4) + sparkle(88, 82, 3.3) + sparkle(50, 58, 4.1) + sparkle(96, 126, 5.0) +
+      '<g class="hvx-t-star"><circle class="hvx-t-glow" cx="60" cy="17" r="15" fill="url(#hvxTGl)"/>' +
+        '<polygon points="' + sp + '" fill="url(#hvxTS)" stroke="#fff1b0" stroke-width=".8" stroke-linejoin="round"/></g>' +
+      // подарунки
+      '<g class="hvx-t-pop" style="--d:.42s"><rect x="13" y="137" width="19" height="15" rx="1.5" fill="#c8102e"/>' +
+        '<rect x="21" y="137" width="3" height="15" fill="#f3c74a"/><rect x="13" y="142.5" width="19" height="3" fill="#f3c74a"/>' +
+        '<path d="M22.5 137 Q16 131 18.5 134.5 Q20 137 22.5 137 Q29 131 26.5 134.5 Q25 137 22.5 137" fill="none" stroke="#f3c74a" stroke-width="1.6"/></g>' +
+      '<g class="hvx-t-pop" style="--d:.52s"><rect x="88" y="140" width="16" height="12" rx="1.5" fill="#2b6fd6"/>' +
+        '<rect x="94.5" y="140" width="3" height="12" fill="#fff"/><rect x="88" y="144.5" width="16" height="3" fill="#fff"/>' +
+        '<path d="M96 140 Q91 135 93 138 Q94 140 96 140 Q101 135 99 138 Q98 140 96 140" fill="none" stroke="#fff" stroke-width="1.4"/></g>' +
+      '</svg>';
+    document.body.appendChild(el);
+    return {
+      stop: function () { el.className = 'hvx-out'; setTimeout(function () { rm(el); }, 500); }
+    };
   }
 
   /* ---------- Увімкнення / вимкнення ---------- */
@@ -449,6 +593,7 @@
     if (!on) return;
     if (!snow) snow = Snow();
     if (CFG.garland && !garland) garland = Garland();
+    if (CFG.tree && !tree) tree = Tree();
     if (withSnowman) later(showSnowman, 1400);
   }
   function turnOn(withIntro) {
@@ -462,6 +607,7 @@
     hideSnowman();
     if (snow) { snow.stop(); snow = null; }
     if (garland) { garland.stop(); garland = null; }
+    if (tree) { tree.stop(); tree = null; }
     setBtn(false);
   }
 
