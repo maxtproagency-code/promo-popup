@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v1.4 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
+/*! Harvest · Різдвяний настрій v1.4.1 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -14,7 +14,7 @@
     drift: true,               // замети, що наростають унизу екрана
     pointerWind: true,         // курсор/палець розганяє сніжинки
     snowman: true,
-    tree: true,                // ялинка в протилежному від кнопки куті
+    tree: true,                // ялинка внизу поруч зі сніговиком (з боку кнопки)
     btnBg: '#1e3b2f',
     btnBorder: 'rgba(255,214,102,.55)',
     position: 'left'           // 'left' | 'right'
@@ -136,11 +136,11 @@
     '@keyframes hvxTail{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}' +
 
     /* Ялинка */
-    '#hvx-tree{position:fixed;' + other + ':12px;bottom:0;width:116px;height:155px;pointer-events:none;z-index:2147482994;' +
+    '#hvx-tree{position:fixed;' + side + ':156px;bottom:0;width:116px;height:155px;pointer-events:none;z-index:2147482994;' +
       'transform-origin:50% 100%;transition:transform .45s ' + E_IN + ',opacity .45s ' + E_IN + '}' +
     '#hvx-tree.hvx-out{transform:translateY(30%) scale(.5);opacity:0}' +
     '#hvx-tree svg{width:100%;height:100%;overflow:visible}' +
-    '@media (max-width:767px){#hvx-tree{width:82px;height:110px}}' +
+    '@media (max-width:767px){#hvx-tree{width:82px;height:110px;' + side + ':150px}}' +
     '.hvx-t-pop{transform-box:fill-box;transform-origin:50% 100%;animation:hvxGrow .55s ' + E_POP + ' var(--d) both}' +
     '@keyframes hvxGrow{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}' +
     '.hvx-t-orn{transform-box:fill-box;transform-origin:50% 50%;animation:hvxGrow .42s ' + E_POP + ' var(--d) both}' +
