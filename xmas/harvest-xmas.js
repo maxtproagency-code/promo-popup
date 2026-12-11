@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v1.3 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
+/*! Harvest · Різдвяний настрій v1.4 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -27,7 +27,7 @@
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var side = CFG.position === 'right' ? 'right' : 'left', other = side === 'left' ? 'right' : 'left';
   var DENS = { light: 0.6, normal: 1, heavy: 1.7 }[CFG.density] || 1;
-  var on = false, snow = null, garland = null, tree = null, timers = [], btn, lastClick = 0;
+  var compact = false, on = false, snow = null, garland = null, tree = null, timers = [], btn, lastClick = 0;
 
   /* ---------- Криві руху ---------- */
   var E_OUT = 'cubic-bezier(.16,1,.3,1)';
@@ -41,7 +41,13 @@
       'height:44px;padding:0 18px;border:1px solid ' + CFG.btnBorder + ';border-radius:999px;background:' + CFG.btnBg + ';color:#fff;' +
       'font-family:inherit;font-size:14px;font-weight:600;line-height:1;letter-spacing:.2px;cursor:pointer;' +
       'box-shadow:0 6px 20px rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent;' +
-      'transition:transform .18s ' + E_OUT + ',box-shadow .18s ' + E_OUT + '}' +
+      'transition:transform .18s ' + E_OUT + ',box-shadow .18s ' + E_OUT + ',padding .4s ' + E_IO + ',gap .4s ' + E_IO + '}' +
+    '#hvx-btn .hvx-tx{display:inline-block;max-width:260px;overflow:hidden;white-space:nowrap;transition:max-width .4s ' + E_IO + ',opacity .25s ' + E_OUT + '}' +
+    '#hvx-btn.hvx-compact{padding:0 9px;gap:0}' +
+    '#hvx-btn.hvx-compact .hvx-tx{max-width:0;opacity:0}' +
+    '@media (hover:hover){#hvx-btn.hvx-compact:hover{padding:0 18px;gap:8px}#hvx-btn.hvx-compact:hover .hvx-tx{max-width:260px;opacity:1}}' +
+    '#hvx-btn.hvx-compact:not(.hvx-mini) .hvx-ic{animation:hvxWig 6s ' + E_IO + ' 1.2s infinite}' +
+    '@keyframes hvxWig{0%,86%,100%{transform:none}90%{transform:rotate(-14deg) scale(1.1)}94%{transform:rotate(10deg) scale(1.1)}97%{transform:rotate(-4deg)}}' +
     '#hvx-btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.25)}' +
     '#hvx-btn:active{transform:scale(.95);transition-duration:.1s}' +
     '#hvx-btn .hvx-ic{font-size:18px;display:inline-block}' +
@@ -582,7 +588,7 @@
 
   /* ---------- Увімкнення / вимкнення ---------- */
   function setBtn(state) {
-    btn.className = state ? 'hvx-mini' : 'hvx-in';
+    btn.className = (state ? 'hvx-mini' : 'hvx-in') + (compact ? ' hvx-compact' : '');
     btn.title = state ? CFG.titleOff : '';
     btn.setAttribute('aria-label', state ? CFG.titleOff : CFG.textOn);
     btn.setAttribute('aria-pressed', state ? 'true' : 'false');
@@ -622,6 +628,19 @@
       else { turnOn(true); if (CFG.rememberChoice) save('1'); track('on'); }
     });
     if (CFG.rememberChoice && load() === '1') turnOn(false); else setBtn(false);
+    // при скролі кнопка згортається до іконки, вгорі сторінки — розгортається
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var c = compact ? y > 40 : y > 120;          // гістерезис, щоб не «смикалась» на межі
+        if (c !== compact) { compact = c; btn.classList.toggle('hvx-compact', c); }
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
   }
 
   if (document.body) init();
