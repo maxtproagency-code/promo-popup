@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v2.1 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик; подарунки-промокоди під ялинкою */
+/*! Harvest · Різдвяний настрій v2.2 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик; подарунки-промокоди під ялинкою */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -19,10 +19,11 @@
       enabled: true,
       end: '2026-12-31', endText: '31 грудня',
       tiers: [
+        { off: 100, min: 1000, code: '1UNDIQA5M5' },
         { off: 200, min: 2000, code: 'V0TUGKX7ST' },
         { off: 500, min: 4000, code: 'TFB71NKPGZ' }
       ],
-      plan: [0, 0, 0, 1],      // що в пакунках за порядком відкриття: 1–3 → −200, 4-й → −500
+      plan: [1, 0, 1, 2],      // що в пакунках за порядком відкриття: −200, −100, знову −200, −500
       teaserDelaySec: 15,      // тизер з'являється через N секунд…
       teaserScroll: 50,        // …або після прокрутки N% сторінки
       teaserHideDays: 1,       // після закриття тизера (×) не показувати N днів
@@ -612,9 +613,9 @@
 
   /* =====================================================================
      ПОДАРУНКИ ПІД ЯЛИНКОЮ: тизер → сцена з 4 крафтовими пакунками → коди → «Мої коди»
-     Пакунки 1–3 дають той самий код (−200), четвертий — −500.
+     Порядок кодів задає CFG.gift.plan: −200, −100, знову −200, −500.
      ===================================================================== */
-  var G = CFG.gift, GKEY = 'hvx_gift2', gModal = null, gTab = null;
+  var G = CFG.gift, GKEY = 'hvx_gift3', gModal = null, gTab = null;
   function gLoad() { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { return {}; } }
   function gSave(st) { try { localStorage.setItem(GKEY, JSON.stringify(st)); } catch (e) {} }
   function gPush(ev, extra) {
@@ -676,7 +677,7 @@
     return null;
   }
   // найкращий серед відкритих рівнів, що підходить під суму
-  function bestOf(list, v) { var b = -1; list.forEach(function (i) { if (v >= G.tiers[i].min) b = i; }); return b; }
+  function bestOf(list, v) { var b = -1; list.forEach(function (i) { if (v >= G.tiers[i].min && (b < 0 || G.tiers[i].off > G.tiers[b].off)) b = i; }); return b; }
 
   /* ---- палітра: сніг, хвоя, крафт, лайм як єдиний акцент ---- */
   var PINE = '#1f3b2f', MOSS = '#5b6b63', LINE = '#e4ebe7', MIST = '#f3f7f5', LIME = '#B3FF43', LIME_T = '#effcd9';
@@ -866,12 +867,14 @@
 
   // текст під сценою після N-го відкриття
   function noteText(n) {
-    var big = G.tiers[PLAN[NBOX - 1]], left = NBOX - n;
+    var big = G.tiers[PLAN[NBOX - 1]], left = NBOX - n, t, isNew, tail;
     if (n === 0) return 'Натисни на будь-який пакунок';
+    if (n >= NBOX) return 'Усі пакунки відкрито. Код −' + big.off + ' грн діє на замовлення від ' + money(big.min) + ' грн';
+    t = G.tiers[PLAN[n - 1]]; isNew = revealed(n - 1).indexOf(PLAN[n - 1]) < 0;
+    tail = left === 1 ? 'Останній пакунок — особливий' : 'Залишилось ' + left + ' ' + (left < 5 ? 'пакунки' : 'пакунків');
     if (n === 1) return 'Під ялинкою є подарунки й на іншу суму. Відкривай далі';
-    if (n < NBOX - 1) return 'Знову −' + G.tiers[PLAN[n - 1]].off + ' грн — цей код у тебе вже є. Залишилось ' + left + ' ' + (left === 1 ? 'пакунок' : 'пакунки');
-    if (n === NBOX - 1) return 'І тут −' + G.tiers[PLAN[n - 1]].off + ' грн. Останній пакунок — особливий';
-    return 'Усі пакунки відкрито. Код −' + big.off + ' грн діє на замовлення від ' + money(big.min) + ' грн';
+    if (isNew) return 'Ще один код: −' + t.off + ' грн на замовлення від ' + money(t.min) + ' грн. ' + tail;
+    return 'Знову −' + t.off + ' грн — цей код у тебе вже є. ' + tail;
   }
 
   function hintHTML(opened) {
