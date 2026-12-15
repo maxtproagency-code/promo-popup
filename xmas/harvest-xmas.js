@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v1.4.1 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик */
+/*! Harvest · Різдвяний настрій v2.0 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик; подарунки-промокоди під ялинкою */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -15,12 +15,33 @@
     pointerWind: true,         // курсор/палець розганяє сніжинки
     snowman: true,
     tree: true,                // ялинка внизу поруч зі сніговиком (з боку кнопки)
+    gift: {                    // подарунки під ялинкою (промокоди)
+      enabled: true,
+      end: '2026-12-31', endText: '31 грудня',
+      tiers: [
+        { off: 100, min: 1000, code: '1UNDIQA5M5' },
+        { off: 200, min: 2000, code: 'V0TUGKX7ST' },
+        { off: 500, min: 3000, code: 'TFB71NKPGZ' }
+      ],
+      teaserDelaySec: 15,      // тизер з'являється через N секунд…
+      teaserScroll: 50,        // …або після прокрутки N% сторінки
+      teaserHideDays: 1,       // після закриття тизера (×) не показувати N днів
+      excludeUrls: ['/cart', 'checkout'],   // де тизер не показуємо (плашка з уже відкритими кодами — показуємо)
+      holdout: 0.15,           // частка контрольної групи, яка не бачить подарунків (для оцінки ефекту)
+      afterStar: true,         // після зірки «різдвяного настрою» відкривати подарунки
+      emailEndpoint: '',       // URL Apps Script (той самий, що для попапу кошика); порожньо — без форми email
+      emailToken: '',
+      emailType: 'xmas_gift'
+    },
     btnBg: '#1e3b2f',
     btnBorder: 'rgba(255,214,102,.55)',
     position: 'left'           // 'left' | 'right'
   };
   var user = window.hvXmasConfig || {};
-  for (var k in user) if (user.hasOwnProperty(k)) CFG[k] = user[k];
+  for (var k in user) if (user.hasOwnProperty(k)) {
+    if (k === 'gift' && user.gift && typeof user.gift === 'object') { for (var g in user.gift) if (user.gift.hasOwnProperty(g)) CFG.gift[g] = user.gift[g]; }
+    else CFG[k] = user[k];
+  }
   if (new Date() > new Date(CFG.endDate)) return;
 
   var KEY = 'hvx_xmas_on';
@@ -510,8 +531,7 @@
   }
 
   /* ---------- Ялинка ---------- */
-  function Tree() {
-    var el = document.createElement('div'); el.id = 'hvx-tree';
+  function treeSVG(withGifts) {
     function q(p0, p1, p2, t) { var u = 1 - t; return u * u * p0 + 2 * u * t * p1 + t * t * p2; }
     var swags = [
       { d: [24, 120, 60, 133, 98, 118], t: 0.7 },
@@ -554,7 +574,7 @@
     var sp = '', R = 8, r = 3.4;
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; sp += (60 + Math.cos(a) * rr).toFixed(2) + ',' + (17 + Math.sin(a) * rr).toFixed(2) + ' '; }
 
-    el.innerHTML = '<svg viewBox="0 0 120 160" aria-hidden="true"><defs>' +
+    return '<svg viewBox="0 0 120 160" aria-hidden="true"><defs>' +
       '<linearGradient id="hvxTG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fae6e"/><stop offset=".55" stop-color="#22804f"/><stop offset="1" stop-color="#155a38"/></linearGradient>' +
       '<linearGradient id="hvxTH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0)"/><stop offset="1" stop-color="rgba(0,40,20,.25)"/></linearGradient>' +
       '<linearGradient id="hvxTM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8e6f5"/></linearGradient>' +
@@ -572,18 +592,501 @@
       sparkle(28, 106, 2.4) + sparkle(88, 82, 3.3) + sparkle(50, 58, 4.1) + sparkle(96, 126, 5.0) +
       '<g class="hvx-t-star"><circle class="hvx-t-glow" cx="60" cy="17" r="15" fill="url(#hvxTGl)"/>' +
         '<polygon points="' + sp + '" fill="url(#hvxTS)" stroke="#fff1b0" stroke-width=".8" stroke-linejoin="round"/></g>' +
-      // подарунки
+      (withGifts === false ? '' :
       '<g class="hvx-t-pop" style="--d:.42s"><rect x="13" y="137" width="19" height="15" rx="1.5" fill="#c8102e"/>' +
         '<rect x="21" y="137" width="3" height="15" fill="#f3c74a"/><rect x="13" y="142.5" width="19" height="3" fill="#f3c74a"/>' +
         '<path d="M22.5 137 Q16 131 18.5 134.5 Q20 137 22.5 137 Q29 131 26.5 134.5 Q25 137 22.5 137" fill="none" stroke="#f3c74a" stroke-width="1.6"/></g>' +
       '<g class="hvx-t-pop" style="--d:.52s"><rect x="88" y="140" width="16" height="12" rx="1.5" fill="#2b6fd6"/>' +
         '<rect x="94.5" y="140" width="3" height="12" fill="#fff"/><rect x="88" y="144.5" width="16" height="3" fill="#fff"/>' +
-        '<path d="M96 140 Q91 135 93 138 Q94 140 96 140 Q101 135 99 138 Q98 140 96 140" fill="none" stroke="#fff" stroke-width="1.4"/></g>' +
+        '<path d="M96 140 Q91 135 93 138 Q94 140 96 140 Q101 135 99 138 Q98 140 96 140" fill="none" stroke="#fff" stroke-width="1.4"/></g>') +
       '</svg>';
+  }
+  function Tree() {
+    var el = document.createElement('div'); el.id = 'hvx-tree';
+    el.innerHTML = treeSVG(true);
     document.body.appendChild(el);
     return {
       stop: function () { el.className = 'hvx-out'; setTimeout(function () { rm(el); }, 500); }
     };
+  }
+
+  /* =====================================================================
+     ПОДАРУНКИ ПІД ЯЛИНКОЮ: тизер → сцена з 3 пакунками → коди → «Мої коди»
+     ===================================================================== */
+  var G = CFG.gift, GKEY = 'hvx_gift', gModal = null, gTab = null;
+  function gLoad() { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { return {}; } }
+  function gSave(st) { try { localStorage.setItem(GKEY, JSON.stringify(st)); } catch (e) {} }
+  function gPush(ev, extra) {
+    var o = { event: ev, gift_group: gLoad().group || 'test' };
+    for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
+    window.dataLayer = window.dataLayer || []; window.dataLayer.push(o);
+  }
+  function gActive() { return G && G.enabled !== false && new Date() <= new Date(G.end + 'T23:59:59'); }
+  function gExcluded() {
+    var u = location.pathname + location.search;
+    for (var i = 0; i < (G.excludeUrls || []).length; i++) if (u.indexOf(G.excludeUrls[i]) > -1) return true;
+    return false;
+  }
+  function gIsCart() { return /\/cart\/?$|checkout/.test(location.pathname + location.search); }
+  function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // група тесту: контрольна група подарунків не бачить (окрім переходу за посиланням ?gift=1)
+  function gGroup() {
+    var st = gLoad();
+    if (!st.group) { st.group = Math.random() < (G.holdout || 0) ? 'control' : 'test'; gSave(st); }
+    try {
+      if (!sessionStorage.getItem('hvx_gift_grp')) { sessionStorage.setItem('hvx_gift_grp', '1'); gPush('gift_group', {}); }
+    } catch (e) {}
+    return st.group;
+  }
+
+  /* ---- контекст: сума кошика або ціна товару, що переглядають ---- */
+  var ctx = { cart: null, item: null };
+  function readCartLS() {
+    try {
+      var c = JSON.parse(localStorage.getItem('hv_cart'));
+      if (!c || !c.items || !c.items.length) return null;
+      if (c.ts && Date.now() - c.ts > 7 * 864e5) return null;
+      var sum = 0;
+      for (var i = 0; i < c.items.length; i++) sum += (parseFloat(c.items[i].price) || 0) * (parseFloat(c.items[i].qty || c.items[i].quantity) || 1);
+      return sum > 0 ? sum : null;
+    } catch (e) { return null; }
+  }
+  function readDL(o) {
+    if (!o || !o.event || !o.ecommerce) return;
+    var e = o.ecommerce, it = e.items && e.items[0];
+    if (o.event === 'view_item' && it) ctx.item = { name: it.item_name, price: parseFloat(it.price) || 0 };
+    if ((o.event === 'view_cart' || o.event === 'begin_checkout') && e.value) ctx.cart = parseFloat(e.value);
+  }
+  function watchDL() {
+    var dl = window.dataLayer = window.dataLayer || [];
+    for (var i = 0; i < dl.length; i++) readDL(dl[i]);
+    var orig = dl.push;
+    dl.push = function () { for (var j = 0; j < arguments.length; j++) readDL(arguments[j]); return orig.apply(dl, arguments); };
+  }
+  function baseValue() {
+    var c = ctx.cart || readCartLS();
+    if (c) return { v: c, kind: 'cart' };
+    if (ctx.item && ctx.item.price) return { v: ctx.item.price, kind: 'item', name: ctx.item.name };
+    return null;
+  }
+  function bestTier(v) { var b = -1; for (var i = 0; i < G.tiers.length; i++) if (v >= G.tiers[i].min) b = i; return b; }
+
+  /* ---- CSS ---- */
+  var LIME = '#B3FF43', DARK = '#10291f';
+  css +=
+    /* тизер / плашка «Мої коди» */
+    '#hvx-gtab{position:fixed;right:0;bottom:100px;z-index:2147483002;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px 0 10px;' +
+      'border:1px solid ' + LIME + ';border-right:0;border-radius:24px 0 0 24px;background:' + DARK + ';color:#fff;font-family:inherit;font-size:14px;font-weight:600;' +
+      'cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22);transform:translateX(110%);transition:transform .45s ' + E_IN + ';-webkit-tap-highlight-color:transparent}' +
+    '#hvx-gtab.hvx-show{transform:none;transition:transform .7s ' + E_POP + '}' +
+    '#hvx-gtab:active{transform:scale(.96)}' +
+    '#hvx-gtab svg{width:34px;height:34px;flex:none;overflow:visible}' +
+    '#hvx-gtab .hvx-gt-lid{transform-box:fill-box;transform-origin:50% 100%;animation:hvxLidHop 4.5s ' + E_IO + ' 1.2s infinite}' +
+    '@keyframes hvxLidHop{0%,78%,100%{transform:none}84%{transform:translateY(-5px) rotate(-8deg)}90%{transform:translateY(0)}94%{transform:translateY(-2px) rotate(4deg)}}' +
+    '#hvx-gtab .hvx-gt-x{position:absolute;left:-8px;top:-8px;width:22px;height:22px;border-radius:50%;border:0;background:#fff;color:' + DARK + ';' +
+      'font:700 13px/22px Arial,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;padding:0}' +
+    '#hvx-gtab b{color:' + LIME + ';font-weight:800}' +
+    '@media (max-width:767px){#hvx-gtab{bottom:88px;height:44px;font-size:13px}}' +
+
+    /* модалка */
+    '#hvx-gift{position:fixed;inset:0;z-index:2147483005;display:flex;align-items:center;justify-content:center;font-family:inherit}' +
+    '#hvx-gift .hvx-g-bg{position:absolute;inset:0;background:rgba(6,18,13,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);' +
+      'opacity:0;transition:opacity .3s ' + E_OUT + '}' +
+    '#hvx-gift.hvx-open .hvx-g-bg{opacity:1}' +
+    '#hvx-gift .hvx-g-sheet{position:relative;width:440px;max-width:calc(100% - 24px);max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;' +
+      'padding:22px 20px 20px;border-radius:24px;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.45);' +
+      'background:radial-gradient(120% 70% at 50% 0%,#24543f 0%,#132f24 55%,#0c2219 100%);' +
+      'opacity:0;transform:translateY(28px) scale(.96);transition:opacity .3s ' + E_OUT + ',transform .5s ' + E_OUT + '}' +
+    '#hvx-gift.hvx-open .hvx-g-sheet{opacity:1;transform:none}' +
+    '#hvx-gift.hvx-closing .hvx-g-sheet{opacity:0;transform:translateY(20px) scale(.97);transition:opacity .22s ' + E_IN + ',transform .25s ' + E_IN + '}' +
+    '#hvx-gift.hvx-closing .hvx-g-bg{opacity:0;transition-duration:.25s}' +
+    '@media (min-width:768px){#hvx-gift{align-items:flex-start;padding-top:min(7vh,56px)}#hvx-gift .hvx-g-sheet{max-height:calc(100vh - min(7vh,56px) - 16px)}}' +
+    '@media (max-width:767px){#hvx-gift{align-items:flex-end}#hvx-gift .hvx-g-sheet{max-width:100%;width:100%;border-radius:24px 24px 0 0;max-height:92vh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}' +
+      '#hvx-gift .hvx-g-sheet{transform:translateY(100%)}#hvx-gift.hvx-closing .hvx-g-sheet{transform:translateY(100%)}}' +
+    '#hvx-gift .hvx-g-x{position:absolute;right:12px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;' +
+      'font:400 22px/34px Arial,sans-serif;cursor:pointer;z-index:3;padding:0}' +
+    '#hvx-gift .hvx-g-x:hover{background:rgba(255,255,255,.2)}' +
+    '#hvx-gift h2{margin:0 40px 4px 0;font-size:22px;line-height:1.2;font-weight:800;color:#fff;letter-spacing:-.2px}' +
+    '#hvx-gift .hvx-g-sub{margin:0 0 6px;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.75)}' +
+    '#hvx-gift .hvx-g-sheet>*:not(.hvx-g-flake):not(.hvx-g-x){position:relative;z-index:1}' +
+    '#hvx-gift .hvx-g-flake{position:absolute;z-index:0;top:-10px;border-radius:50%;background:#fff;pointer-events:none;' +
+      'animation:hvxGFall var(--fd) linear var(--fdl) infinite}' +
+    '@keyframes hvxGFall{from{transform:translate(0,-10px)}to{transform:translate(var(--fx),760px)}}' +
+
+    /* сцена */
+    '#hvx-gift .hvx-g-stage{position:relative;height:250px;margin:4px auto 6px;max-width:330px}' +
+    '#hvx-gift .hvx-g-tree{position:absolute;left:50%;bottom:44px;width:150px;height:200px;margin-left:-75px}' +
+    '#hvx-gift .hvx-g-tree svg{width:100%;height:100%;overflow:visible}' +
+    '#hvx-gift .hvx-g-ground{position:absolute;left:4%;right:4%;bottom:14px;height:42px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#fff 0%,#dfeaf6 60%,rgba(223,234,246,0) 72%)}' +
+    '.hvx-box{position:absolute;bottom:18px;width:86px;height:80px;margin-left:-43px;border:0;padding:0;background:none;cursor:pointer;' +
+      '-webkit-tap-highlight-color:transparent;animation:hvxBoxIn .6s ' + E_POP + ' var(--d) both}' +
+    '@keyframes hvxBoxIn{from{opacity:0;transform:translateY(-40px) scale(.7)}to{opacity:1;transform:none}}' +
+    '.hvx-box svg{width:100%;height:100%;overflow:visible;transform-box:fill-box;transform-origin:50% 100%}' +
+    '.hvx-box:focus-visible{outline:2px solid ' + LIME + ';outline-offset:4px;border-radius:10px}' +
+    '.hvx-box.hvx-idle svg{animation:hvxNudge 4.8s ' + E_IO + ' var(--nd) infinite}' +
+    '@keyframes hvxNudge{0%,84%,100%{transform:none}88%{transform:rotate(-5deg)}92%{transform:rotate(4deg)}96%{transform:rotate(-2deg)}}' +
+    '.hvx-box:hover:not(.hvx-opened) svg{transform:translateY(-3px)}' +
+    '.hvx-box .hvx-b-tag{position:absolute;left:50%;top:-12px;transform:translateX(-50%);padding:2px 8px;border-radius:10px;background:' + LIME + ';color:' + DARK + ';' +
+      'font-size:11px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .3s ' + E_OUT + ' .45s,transform .45s ' + E_POP + ' .45s}' +
+    '.hvx-box.hvx-opened .hvx-b-tag{opacity:1;transform:translate(-50%,-8px)}' +
+    /* відкриття: присідання → тремтіння → кришка злітає */
+    '.hvx-box.hvx-b-squash svg{animation:hvxSquash .16s ' + E_OUT + ' forwards}' +
+    '@keyframes hvxSquash{to{transform:scale(1.08,.9)}}' +
+    '.hvx-box.hvx-b-shake svg{animation:hvxShake .42s ' + E_IO + ' forwards}' +
+    '@keyframes hvxShake{0%{transform:scale(1.08,.9)}20%{transform:rotate(-7deg) scale(1.02)}40%{transform:rotate(6deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}100%{transform:none}}' +
+    '.hvx-box .hvx-b-lid{transform-box:fill-box;transform-origin:15% 100%}' +
+    '.hvx-box.hvx-opened .hvx-b-lid{animation:hvxLidOff .7s ' + E_OUT + ' forwards}' +
+    '@keyframes hvxLidOff{0%{transform:none;opacity:1}55%{opacity:1}100%{transform:translate(-14px,-48px) rotate(-38deg);opacity:0}}' +
+    '.hvx-box .hvx-b-glow{opacity:0;transform-box:fill-box;transform-origin:50% 100%}' +
+    '.hvx-box.hvx-opened .hvx-b-glow{animation:hvxBGlow .6s ' + E_OUT + ' .1s forwards,hvxBGlowP 1.8s ' + E_IO + ' .8s infinite alternate}' +
+    '@keyframes hvxBGlow{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}' +
+    '@keyframes hvxBGlowP{from{opacity:.65}to{opacity:1}}' +
+    '.hvx-burst{position:absolute;left:50%;top:22px;width:0;height:0;pointer-events:none}' +
+    '.hvx-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);' +
+      'animation:hvxBurst .8s ' + E_OUT + ' var(--bd) forwards;opacity:0}' +
+    '@keyframes hvxBurst{0%{opacity:1;transform:translate(0,0) scale(1.2)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}' +
+
+    /* картки кодів */
+    '#hvx-gift .hvx-g-cards{display:flex;flex-direction:column;gap:10px;margin-top:4px}' +
+    '.hvx-card{position:relative;padding:12px 12px 12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(179,255,67,.28);' +
+      'animation:hvxCardIn .55s ' + E_POP + ' both}' +
+    '@keyframes hvxCardIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}' +
+    '.hvx-card.hvx-best{border-color:' + LIME + ';background:rgba(179,255,67,.1)}' +
+    '.hvx-card .hvx-c-top{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}' +
+    '.hvx-card .hvx-c-off{font-size:26px;font-weight:800;color:' + LIME + ';line-height:1;white-space:nowrap}' +
+    '@media (max-width:767px){.hvx-card .hvx-c-off{font-size:23px}}' +
+    '.hvx-card .hvx-c-min{flex:1;min-width:0;font-size:13px;line-height:1.25;color:rgba(255,255,255,.78)}' +
+    '.hvx-card .hvx-c-badge{margin-left:auto;padding:3px 8px;border-radius:9px;background:' + LIME + ';color:' + DARK + ';font-size:11px;font-weight:800;white-space:nowrap}' +
+    '.hvx-card .hvx-c-row{display:flex;gap:8px}' +
+    '.hvx-card .hvx-c-code{flex:1;display:flex;align-items:center;justify-content:center;height:42px;border:1.5px dashed rgba(179,255,67,.6);border-radius:11px;' +
+      'font:700 16px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:1.5px;color:#fff;user-select:all;-webkit-user-select:all}' +
+    '.hvx-card .hvx-c-code span{display:inline-block;opacity:0;animation:hvxChar .3s ' + E_OUT + ' var(--cd) forwards}' +
+    '@keyframes hvxChar{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
+    '.hvx-btn-lime{height:42px;padding:0 16px;border:0;border-radius:11px;background:' + LIME + ';color:' + DARK + ';font:800 14px/42px inherit;font-family:inherit;' +
+      'cursor:pointer;white-space:nowrap;transition:transform .12s ' + E_OUT + ',filter .2s}' +
+    '.hvx-btn-lime:hover{filter:brightness(1.06)}.hvx-btn-lime:active{transform:scale(.96)}' +
+    '.hvx-btn-lime.hvx-done{background:#fff}' +
+    '#hvx-gift .hvx-g-hint{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88)}' +
+    '#hvx-gift .hvx-g-hint b{color:' + LIME + '}' +
+    '#hvx-gift .hvx-g-prog{height:6px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}' +
+    '#hvx-gift .hvx-g-prog i{display:block;height:100%;width:0;border-radius:3px;background:' + LIME + ';transition:width .9s ' + E_OUT + ' .3s}' +
+    '#hvx-gift .hvx-g-left{margin:12px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.7)}' +
+
+    /* email */
+    '#hvx-gift .hvx-g-mail{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}' +
+    '#hvx-gift .hvx-g-mail p{margin:0 0 8px;font-size:13.5px;color:rgba(255,255,255,.85)}' +
+    '#hvx-gift .hvx-g-mail form{display:flex;gap:8px}' +
+    '#hvx-gift .hvx-g-mail input[type=email]{flex:1;min-width:0;height:42px;padding:0 12px;border-radius:11px;border:1px solid rgba(255,255,255,.25);' +
+      'background:rgba(255,255,255,.95);color:#111;font:500 15px/1 inherit;font-family:inherit;outline:none}' +
+    '#hvx-gift .hvx-g-mail input[type=email]:focus{border-color:' + LIME + ';box-shadow:0 0 0 3px rgba(179,255,67,.3)}' +
+    '#hvx-gift .hvx-g-mail small{display:block;margin-top:6px;font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.55)}' +
+    '#hvx-gift .hvx-g-mail .hvx-g-err{color:#ffb4b4}' +
+    '#hvx-gift .hvx-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}' +
+    '#hvx-gift .hvx-g-shop{display:block;width:100%;margin-top:14px;height:46px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:none;color:#fff;' +
+      'font:700 15px/1 inherit;font-family:inherit;cursor:pointer}' +
+    '#hvx-gift .hvx-g-shop:hover{background:rgba(255,255,255,.08)}' +
+    '@media (prefers-reduced-motion: reduce){#hvx-gift *,#hvx-gtab *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}';
+
+  /* ---- SVG пакунка ---- */
+  var BOXES = [
+    { c: '#d7263d', c2: '#ef4a5c', r: '#f3c74a' },
+    { c: LIME, c2: '#cbff7a', r: '#1e3b2f' },
+    { c: '#2b6fd6', c2: '#4d8cf0', r: '#ffffff' }
+  ];
+  function boxSVG(b) {
+    return '<svg viewBox="0 0 86 80" aria-hidden="true">' +
+      '<ellipse cx="43" cy="77" rx="34" ry="3.5" fill="rgba(0,0,0,.25)"/>' +
+      '<rect x="10" y="34" width="66" height="42" rx="3" fill="' + b.c + '"/>' +
+      '<rect x="10" y="34" width="66" height="42" rx="3" fill="url(#hvxBoxSh)"/>' +
+      '<rect x="38" y="34" width="10" height="42" fill="' + b.r + '"/>' +
+      '<rect x="10" y="34" width="66" height="5" fill="rgba(0,0,0,.18)"/>' +
+      '<ellipse class="hvx-b-glow" cx="43" cy="34" rx="30" ry="9" fill="url(#hvxBoxGl)"/>' +
+      '<g class="hvx-b-lid">' +
+        '<rect x="5" y="22" width="76" height="14" rx="3" fill="' + b.c2 + '"/>' +
+        '<rect x="5" y="22" width="76" height="14" rx="3" fill="url(#hvxBoxSh)"/>' +
+        '<rect x="38" y="22" width="10" height="14" fill="' + b.r + '"/>' +
+        '<path d="M43 22 C30 4 18 14 32 20 Z" fill="' + b.r + '"/><path d="M43 22 C56 4 68 14 54 20 Z" fill="' + b.r + '"/>' +
+        '<path d="M43 22 C34 10 26 15 33 19" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>' +
+        '<circle cx="43" cy="21" r="4" fill="' + b.r + '" stroke="rgba(0,0,0,.15)" stroke-width=".8"/>' +
+      '</g></svg>';
+  }
+  var BOX_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+    '<linearGradient id="hvxBoxSh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.18)"/><stop offset=".5" stop-color="rgba(255,255,255,0)"/><stop offset="1" stop-color="rgba(0,0,0,.22)"/></linearGradient>' +
+    '<radialGradient id="hvxBoxGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="rgba(255,214,90,.7)"/><stop offset="1" stop-color="rgba(255,214,90,0)"/></radialGradient>' +
+    '</defs></svg>';
+
+  /* ---- копіювання ---- */
+  function copyText(t, done) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {} rm(ta); done();
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }
+
+  /* ---- картка коду ---- */
+  function cardHTML(i, animate) {
+    var t = G.tiers[i], code = '', delay = 0.35;
+    for (var k = 0; k < t.code.length; k++) code += animate ? '<span style="--cd:' + (delay + k * 0.03).toFixed(2) + 's">' + t.code[k] + '</span>' : t.code[k];
+    return '<div class="hvx-card" data-i="' + i + '"' + (animate ? '' : ' style="animation:none"') + '>' +
+      '<div class="hvx-c-top"><span class="hvx-c-off">−' + t.off + ' грн</span><span class="hvx-c-min">на замовлення від ' + money(t.min) + ' грн</span></div>' +
+      '<div class="hvx-c-row"><div class="hvx-c-code" aria-label="Промокод ' + t.code + '">' + code + '</div>' +
+      '<button type="button" class="hvx-btn-lime hvx-copy" data-code="' + t.code + '" data-off="' + t.off + '">Копіювати</button></div></div>';
+  }
+
+  /* ---- підказка: який код підходить і скільки додати ---- */
+  function hintHTML(opened) {
+    var b = baseValue();
+    var tiers = G.tiers;
+    if (!b) return opened >= tiers.length ? '' :
+      '<div class="hvx-g-hint">Чим більше замовлення, тим більший подарунок: <b>−' + tiers[tiers.length - 1].off + ' грн</b> від ' + money(tiers[tiers.length - 1].min) + ' грн.</div>';
+    var bi = bestTier(b.v), next = tiers[bi + 1], what = b.kind === 'cart' ? 'У кошику ' + money(b.v) + ' грн' : 'Цей товар коштує ' + money(b.v) + ' грн';
+    var h = '<div class="hvx-g-hint">' + what + '. ';
+    if (bi >= 0 && bi < opened) h += 'Підходить код на <b>−' + tiers[bi].off + ' грн</b>. ';
+    else if (bi >= 0) h += 'Тобі вже підходить <b>−' + tiers[bi].off + ' грн</b> — відкрий ще пакунок. ';
+    if (next) {
+      var diff = next.min - b.v, pct = Math.max(4, Math.min(100, b.v / next.min * 100));
+      h += 'Додай ще ' + money(diff) + ' грн — і отримаєш <b>−' + next.off + ' грн</b>.' +
+        '<div class="hvx-g-prog"><i data-w="' + pct.toFixed(0) + '%"></i></div>';
+    } else h += 'Це максимальна знижка 🎉';
+    return h + '</div>';
+  }
+
+  /* ---- модалка ---- */
+  function openGift(source) {
+    if (gModal || !gActive()) return;
+    var st = gLoad(), opened = st.opened || 0, N = G.tiers.length, lastFocus = document.activeElement;
+    gPush('gift_scene_open', { gift_source: source, gift_opened: opened });
+    hideTab();
+
+    var flakes = '';
+    for (var f = 0; f < 18; f++) {
+      var sz = rnd(2, 5);
+      flakes += '<i class="hvx-g-flake" style="left:' + rnd(0, 100).toFixed(1) + '%;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;opacity:' + rnd(0.35, 0.85).toFixed(2) +
+        ';--fd:' + rnd(6, 12).toFixed(1) + 's;--fdl:-' + rnd(0, 12).toFixed(1) + 's;--fx:' + rnd(-30, 30).toFixed(0) + 'px"></i>';
+    }
+    var boxes = '', pos = [20, 50, 80];
+    for (var i = 0; i < N; i++) {
+      var isOpen = i < opened;
+      boxes += '<button type="button" class="hvx-box' + (isOpen ? ' hvx-opened' : ' hvx-idle') + '" data-b="' + i + '" style="left:' + pos[i] + '%;--d:' + (0.55 + i * 0.09).toFixed(2) + 's;--nd:' + (1.4 + i * 1.5).toFixed(1) + 's"' +
+        ' aria-label="' + (isOpen ? 'Відкритий подарунок' : 'Відкрити подарунок') + '">' + boxSVG(BOXES[i % BOXES.length]) +
+        '<span class="hvx-b-tag">' + (isOpen ? '−' + G.tiers[i].off + ' грн' : '') + '</span></button>';
+    }
+    var cards = '';
+    for (var c = 0; c < opened; c++) cards += cardHTML(c, false);
+
+    var el = document.createElement('div'); el.id = 'hvx-gift';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hvx-g-title');
+    el.innerHTML = BOX_DEFS + '<div class="hvx-g-bg"></div><div class="hvx-g-sheet">' + flakes +
+      '<button type="button" class="hvx-g-x" aria-label="Закрити">×</button>' +
+      '<h2 id="hvx-g-title">' + titleFor(opened) + '</h2>' +
+      '<p class="hvx-g-sub">Коди діють до ' + G.endText + ', також на товари зі знижкою.</p>' +
+      '<div class="hvx-g-stage"><div class="hvx-g-ground"></div><div class="hvx-g-tree">' + treeSVG(false) + '</div>' + boxes + '</div>' +
+      '<div class="hvx-g-cards">' + cards + '</div>' +
+      '<div class="hvx-g-hintw">' + (opened ? hintHTML(opened) : '') + '</div>' +
+      '<p class="hvx-g-left">' + leftText(opened) + '</p>' +
+      (G.emailEndpoint ? mailHTML(st) : '') +
+      '<button type="button" class="hvx-g-shop">' + (opened ? 'До покупок' : 'Пізніше') + '</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    gModal = el;
+    var html = document.documentElement, prevOverflow = html.style.overflow; html.style.overflow = 'hidden';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('hvx-open'); animateProg(); }); });
+    var mail = el.querySelector('.hvx-g-mail'); if (mail && !opened) mail.style.display = 'none';
+    setTimeout(function () { var x = el.querySelector('.hvx-box.hvx-idle') || el.querySelector('.hvx-g-x'); try { x.focus({ preventScroll: true }); } catch (e) {} }, 400);
+
+    var busy = false;
+    el.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('.hvx-g-x') || t.closest('.hvx-g-shop') || t.classList.contains('hvx-g-bg')) return close(t.closest('.hvx-g-shop') ? 'shop' : 'x');
+      var cp = t.closest('.hvx-copy');
+      if (cp) {
+        copyText(cp.getAttribute('data-code'), function () {
+          cp.textContent = 'Скопійовано ✓'; cp.classList.add('hvx-done');
+          setTimeout(function () { cp.textContent = 'Копіювати'; cp.classList.remove('hvx-done'); }, 1800);
+        });
+        gPush('gift_code_copy', { gift_tier: +cp.getAttribute('data-off'), gift_source: source });
+        return;
+      }
+      var bx = t.closest('.hvx-box');
+      if (bx && !bx.classList.contains('hvx-opened') && !busy) openBox(bx);
+    });
+    function onKey(e) { if (e.key === 'Escape') close('esc'); }
+    document.addEventListener('keydown', onKey);
+
+    function openBox(bx) {
+      busy = true;
+      var s = gLoad(), n = s.opened || 0;           // коди відкриваються з наростанням: −100 → −200 → −500
+      if (n >= N) { busy = false; return; }
+      bx.classList.remove('hvx-idle');
+      bx.classList.add('hvx-b-squash');
+      setTimeout(function () { bx.classList.remove('hvx-b-squash'); bx.classList.add('hvx-b-shake'); }, 160);
+      setTimeout(function () {
+        bx.classList.remove('hvx-b-shake'); bx.classList.add('hvx-opened');
+        bx.querySelector('.hvx-b-tag').textContent = '−' + G.tiers[n].off + ' грн';
+        bx.setAttribute('aria-label', 'Відкритий подарунок');
+        burst(bx);
+        s.opened = n + 1; gSave(s);
+        gPush('gift_box_open', { gift_tier: G.tiers[n].off, gift_box_n: n + 1, gift_source: source });
+      }, 580);
+      setTimeout(function () {
+        var wrap = el.querySelector('.hvx-g-cards');
+        wrap.insertAdjacentHTML('beforeend', cardHTML(n, true));
+        var card = wrap.lastChild;
+        el.querySelector('#hvx-g-title').textContent = titleFor(n + 1);
+        el.querySelector('.hvx-g-hintw').innerHTML = hintHTML(n + 1);
+        el.querySelector('.hvx-g-left').textContent = leftText(n + 1);
+        el.querySelector('.hvx-g-shop').textContent = 'До покупок';
+        if (mail) mail.style.display = '';
+        markBest(); animateProg();
+        try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        busy = false;
+        renderTab();
+      }, 820);
+    }
+    function close(how) {
+      if (!gModal) return;
+      document.removeEventListener('keydown', onKey);
+      el.classList.add('hvx-closing'); el.classList.remove('hvx-open');
+      gPush('gift_scene_close', { gift_how: how, gift_opened: gLoad().opened || 0 });
+      setTimeout(function () { rm(el); html.style.overflow = prevOverflow; gModal = null; renderTab(); try { lastFocus && lastFocus.focus({ preventScroll: true }); } catch (e) {} }, 300);
+    }
+    function markBest() {
+      var b = baseValue(), bi = b ? bestTier(b.v) : -1, cs = el.querySelectorAll('.hvx-card');
+      for (var j = 0; j < cs.length; j++) {
+        var idx = +cs[j].getAttribute('data-i'), on = idx === bi, bd = cs[j].querySelector('.hvx-c-badge');
+        cs[j].classList.toggle('hvx-best', on);
+        if (on && !bd) cs[j].querySelector('.hvx-c-top').insertAdjacentHTML('beforeend', '<span class="hvx-c-badge">Підходить тобі</span>');
+        if (!on && bd) rm(bd);
+      }
+    }
+    function animateProg() {
+      var p = el.querySelector('.hvx-g-prog i'); if (p) setTimeout(function () { p.style.width = p.getAttribute('data-w'); }, 30);
+    }
+    markBest();
+
+    // email
+    if (mail) {
+      var form = mail.querySelector('form'), shownAt = Date.now();
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = form.querySelector('input[type=email]'), hp = form.querySelector('.hvx-hp'), msg = mail.querySelector('small'), b2 = form.querySelector('button');
+        var em = (inp.value || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { msg.className = 'hvx-g-err'; msg.textContent = 'Перевір, будь ласка, адресу'; inp.focus(); return; }
+        if (hp.value || Date.now() - shownAt < 2000) { mailDone(); return; }
+        b2.disabled = true; b2.textContent = 'Надсилаємо…';
+        var payload = { token: G.emailToken, type: G.emailType, popup: 'xmas-gift', email: em,
+          cid: (document.cookie.match(/(?:^|;\s*)_ga=GA\d\.\d\.(\d+\.\d+)/) || [])[1] || '',
+          codes: G.tiers.slice(0, gLoad().opened || 0).map(function (t) { return { code: t.code, off: t.off, min: t.min }; }),
+          page: location.pathname + location.search, consent: true, ts: Date.now() };
+        fetch(G.emailEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+          .then(function (r) { return r.text().then(function (t) { return r.ok && /^ok/i.test(t.trim()); }); }, function () {
+            try { return navigator.sendBeacon(G.emailEndpoint, new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
+          })
+          .then(function (ok) {
+            if (ok) { mailDone(); gPush('gift_email_submit', { gift_opened: gLoad().opened || 0 }); }
+            else { b2.disabled = false; b2.textContent = 'Надіслати'; msg.className = 'hvx-g-err'; msg.textContent = 'Не вдалося надіслати. Спробуй ще раз.'; }
+          });
+      });
+      function mailDone() {
+        var s = gLoad(); s.mailed = Date.now(); gSave(s);
+        mail.innerHTML = '<p>✉️ <b>Готово!</b> Коди вже летять на твою пошту.</p>';
+      }
+    }
+  }
+  function titleFor(n) {
+    var N = G.tiers.length;
+    return n === 0 ? 'Під ялинкою — ' + N + ' подарунки для тебе' : n < N ? 'Є! Відкривай наступний 🎁' : 'Усі подарунки твої! 🎉';
+  }
+  function leftText(n) {
+    var N = G.tiers.length, l = N - n;
+    return n === 0 ? 'Натисни на пакунок, щоб відкрити' : l > 0 ? 'Під ялинкою ще ' + l + ' ' + (l === 1 ? 'пакунок' : 'пакунки') + ' — у наступному знижка більша' : 'Використай код при оформленні замовлення';
+  }
+  function mailHTML(st) {
+    if (st.mailed) return '<div class="hvx-g-mail"><p>✉️ Коди вже надіслано на твою пошту.</p></div>';
+    return '<div class="hvx-g-mail"><p>Надіслати коди на пошту, щоб не загубити?</p>' +
+      '<form novalidate><input type="email" name="email" placeholder="твій@email.com" autocomplete="email" inputmode="email" aria-label="Email">' +
+      '<input class="hvx-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<button type="submit" class="hvx-btn-lime">Надіслати</button></form>' +
+      '<small>Надсилаючи, ти погоджуєшся отримувати листи від Harvest. Відписатися можна будь-коли.</small></div>';
+  }
+  function burst(bx) {
+    var b = document.createElement('div'); b.className = 'hvx-burst';
+    var cols = ['#ffd24a', LIME, '#ff5a5f', '#7cc6ff', '#fff4c2'], h = '';
+    for (var i = 0; i < 16; i++) {
+      var a = -Math.PI / 2 + (i / 16 - 0.5) * Math.PI * 1.5, d = rnd(40, 80);
+      h += '<i style="--c:' + cols[i % cols.length] + ';--x:' + (Math.cos(a) * d).toFixed(0) + 'px;--y:' + (Math.sin(a) * d).toFixed(0) + 'px;--bd:' + (i * 0.018).toFixed(3) + 's"></i>';
+    }
+    b.innerHTML = h; bx.appendChild(b);
+    setTimeout(function () { rm(b); }, 1300);
+  }
+
+  /* ---- тизер на краю екрана / плашка «Мої коди» ---- */
+  var GIFT_ICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="18" width="26" height="18" rx="2" fill="#d7263d"/>' +
+    '<rect x="18" y="18" width="4" height="18" fill="#f3c74a"/>' +
+    '<g class="hvx-gt-lid"><rect x="5" y="12" width="30" height="7" rx="2" fill="#ef4a5c"/><rect x="18" y="12" width="4" height="7" fill="#f3c74a"/>' +
+    '<path d="M20 12 C14 3 8 8 15 11 Z M20 12 C26 3 32 8 25 11 Z" fill="#f3c74a"/></g></svg>';
+  function renderTab(source) {
+    if (!gActive() || gModal) return;
+    var st = gLoad(), opened = st.opened || 0;
+    if (!opened && (st.group === 'control' || gExcluded() || (st.tabClosed && Date.now() - st.tabClosed < (G.teaserHideDays || 1) * 864e5))) return hideTab();
+    if (!gTab) {
+      gTab = document.createElement('button'); gTab.type = 'button'; gTab.id = 'hvx-gtab';
+      document.body.appendChild(gTab);
+      gTab.addEventListener('click', function (e) {
+        if (e.target.classList.contains('hvx-gt-x')) {
+          e.stopPropagation(); var s = gLoad(); s.tabClosed = Date.now(); gSave(s);
+          gPush('gift_teaser_close', {}); hideTab(); return;
+        }
+        openGift(gLoad().opened ? 'chip' : 'teaser');
+      });
+    }
+    var label;
+    if (!opened) label = 'Подарунок для тебе';
+    else {
+      var b = baseValue(), bi = b ? Math.min(bestTier(b.v), opened - 1) : -1;
+      label = gIsCart() && bi >= 0 ? 'Твій код <b>−' + G.tiers[bi].off + '</b>: ' + G.tiers[bi].code : 'Мої коди <b>' + opened + '/' + G.tiers.length + '</b>';
+    }
+    gTab.innerHTML = GIFT_ICON + '<span>' + label + '</span>' + (opened ? '' : '<span class="hvx-gt-x" role="button" aria-label="Сховати">×</span>');
+    gTab.setAttribute('aria-label', opened ? 'Мої промокоди' : 'Відкрити подарунок');
+    if (!gTab.classList.contains('hvx-show')) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (gTab) gTab.classList.add('hvx-show'); }); });
+      if (!opened) gPush('gift_teaser_view', {});
+    }
+  }
+  function hideTab() {
+    if (!gTab) return;
+    var t = gTab; gTab = null; t.classList.remove('hvx-show');
+    setTimeout(function () { rm(t); }, 500);
+  }
+
+  function initGift() {
+    if (!gActive()) return;
+    watchDL();
+    var grp = gGroup(), st = gLoad();
+    var fromLink = /[?&#]gift(=1)?\b/.test(location.search + location.hash);
+    if (fromLink) { setTimeout(function () { openGift('link'); }, 900); return; }
+    if (st.opened) { renderTab(); return; }
+    if (grp === 'control' || gExcluded()) return;
+    // тизер: через N секунд або після прокрутки N% сторінки — що настане раніше
+    var fired = false;
+    function fire() { if (fired) return; fired = true; window.removeEventListener('scroll', onSc); renderTab(); }
+    function onSc() {
+      var h = document.documentElement, p = (h.scrollTop || window.pageYOffset) / Math.max(1, h.scrollHeight - h.clientHeight) * 100;
+      if (p >= (G.teaserScroll || 50)) fire();
+    }
+    setTimeout(fire, (G.teaserDelaySec || 15) * 1000);
+    window.addEventListener('scroll', onSc, { passive: true });
+  }
+  // після зірки «різдвяного настрою» — одразу до подарунків
+  function giftAfterStar() {
+    if (!gActive() || G.afterStar === false) return;
+    var st = gLoad();
+    if (st.group === 'control' || (st.opened || 0) >= G.tiers.length) return;
+    later(function () { openGift('xmas'); }, 900);
   }
 
   /* ---------- Увімкнення / вимкнення ---------- */
@@ -604,7 +1107,7 @@
   }
   function turnOn(withIntro) {
     on = true; setBtn(true);
-    if (withIntro) showStar(function () { startEffects(true); });
+    if (withIntro) showStar(function () { startEffects(true); giftAfterStar(); });
     else startEffects(false);
   }
   function turnOff() {
@@ -641,6 +1144,7 @@
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+    initGift();
   }
 
   if (document.body) init();
