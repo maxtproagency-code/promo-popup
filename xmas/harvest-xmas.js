@@ -1,4 +1,4 @@
-/*! Harvest · Різдвяний настрій v2.2 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик; подарунки-промокоди під ялинкою */
+/*! Harvest · Різдвяний настрій v2.3 | кнопка → зірка → гірлянда, ялинка, сніг, замети → сніговик; подарунки-промокоди під ялинкою */
 (function () {
   if (window.__hvXmas) return;
   window.__hvXmas = true;
@@ -27,7 +27,9 @@
       teaserDelaySec: 15,      // тизер з'являється через N секунд…
       teaserScroll: 50,        // …або після прокрутки N% сторінки
       teaserHideDays: 1,       // після закриття тизера (×) не показувати N днів
-      excludeUrls: ['/cart', 'checkout'],   // де тизер не показуємо (плашка з уже відкритими кодами — показуємо)
+      excludeUrls: ['/cart', 'checkout', '/success'],   // де тизер не показуємо (плашка з уже відкритими кодами — показуємо)
+      blockUrls: ['checkout', '/success', 'route=account/success'],   // де гри немає зовсім: ні тизера, ні плашки, ні вікна
+      afterPurchaseDays: 30,   // після покупки тизер не показуємо N днів (тим, хто ще не відкривав пакунки)
       holdout: 0.15,           // частка контрольної групи, яка не бачить подарунків (для оцінки ефекту)
       afterStar: true,         // після зірки «різдвяного настрою» відкривати подарунки
       emailEndpoint: '',       // URL Apps Script (той самий, що для попапу кошика); порожньо — без форми email
@@ -624,6 +626,12 @@
     window.dataLayer = window.dataLayer || []; window.dataLayer.push(o);
   }
   function gActive() { return G && G.enabled !== false && new Date() <= new Date(G.end + 'T23:59:59'); }
+  function gUrlIn(list) {
+    var u = location.pathname + location.search;
+    for (var i = 0; i < (list || []).length; i++) if (u.indexOf(list[i]) > -1) return true;
+    return false;
+  }
+  function gBlocked() { return gUrlIn(G.blockUrls); }
   function gExcluded() {
     var u = location.pathname + location.search;
     for (var i = 0; i < (G.excludeUrls || []).length; i++) if (u.indexOf(G.excludeUrls[i]) > -1) return true;
@@ -663,6 +671,7 @@
     var e = o.ecommerce, it = e.items && e.items[0];
     if (o.event === 'view_item' && it) ctx.item = { name: it.item_name, price: parseFloat(it.price) || 0 };
     if ((o.event === 'view_cart' || o.event === 'begin_checkout') && e.value) ctx.cart = parseFloat(e.value);
+    if (o.event === 'purchase') { var ps = gLoad(); ps.bought = Date.now(); gSave(ps); hideTab(); }
   }
   function watchDL() {
     var dl = window.dataLayer = window.dataLayer || [];
@@ -894,7 +903,7 @@
 
   /* ---- модалка ---- */
   function openGift(source) {
-    if (gModal || !gActive()) return;
+    if (gModal || !gActive() || gBlocked()) return;
     var st = gLoad(), opened = Math.min(st.opened || 0, NBOX), lastFocus = document.activeElement;
     gPush('gift_scene_open', { gift_source: source, gift_opened: opened });
     hideTab();
@@ -1076,8 +1085,9 @@
     '<path d="M20 12.5 C15 5 9.5 8 15.5 11.5 M20 12.5 C25 5 30.5 8 24.5 11.5" fill="none" stroke="' + PINE + '" stroke-width="2.2" stroke-linecap="round"/></g></svg>';
   function renderTab() {
     if (!gActive() || gModal) return;
+    if (gBlocked()) return hideTab();
     var st = gLoad(), opened = st.opened || 0;
-    if (!opened && (st.group === 'control' || gExcluded() || (st.tabClosed && Date.now() - st.tabClosed < (G.teaserHideDays || 1) * 864e5))) return hideTab();
+    if (!opened && (st.group === 'control' || gExcluded() || recentlyBought(st) || (st.tabClosed && Date.now() - st.tabClosed < (G.teaserHideDays || 1) * 864e5))) return hideTab();
     if (!gTab) {
       gTab = document.createElement('button'); gTab.type = 'button'; gTab.id = 'hvx-gtab';
       document.body.appendChild(gTab);
@@ -1109,13 +1119,15 @@
     setTimeout(function () { rm(t); }, 450);
   }
 
+  function recentlyBought(st) { return st.bought && Date.now() - st.bought < (G.afterPurchaseDays || 30) * 864e5; }
   function initGift() {
     if (!gActive()) return;
+    if (gBlocked()) { watchDL(); return; }   // на оформленні й подяці — лише запам'ятати покупку
     watchDL();
     var grp = gGroup(), st = gLoad();
     if (/[?&#]gift(=1)?\b/.test(location.search + location.hash)) { setTimeout(function () { openGift('link'); }, 900); return; }
     if (st.opened) { renderTab(); return; }
-    if (grp === 'control' || gExcluded()) return;
+    if (grp === 'control' || gExcluded() || recentlyBought(st)) return;
     var fired = false;
     function fire() { if (fired) return; fired = true; window.removeEventListener('scroll', onSc); renderTab(); }
     function onSc() {
@@ -1126,8 +1138,9 @@
     window.addEventListener('scroll', onSc, { passive: true });
   }
   function giftAfterStar() {
-    if (!gActive() || G.afterStar === false) return;
+    if (!gActive() || G.afterStar === false || gBlocked()) return;
     var st = gLoad();
+    if (recentlyBought(st) && !(st.opened)) return;
     if (st.group === 'control' || (st.opened || 0) >= NBOX) return;
     later(function () { openGift('xmas'); }, 900);
   }
